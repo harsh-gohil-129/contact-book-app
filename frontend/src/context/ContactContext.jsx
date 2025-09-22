@@ -1,5 +1,5 @@
 import axios from "axios";
-import { createContext, useEffect, useState } from "react";
+import { createContext, useEffect, useState, useCallback } from "react";
 import { toast } from "react-toastify";
 
 const ContactContext = createContext();
@@ -9,43 +9,51 @@ export const ContactProvider = ({ children }) => {
   const backendUrl = import.meta.env.VITE_BACKEND_API_URL;
 
   const addNewContact = async ({ name, email, mobile }) => {
-    const res = await axios.post(`${backendUrl}/api/contacts/add`, {
-      name,
-      email,
-      phone: mobile,
-    });
+    try {
+      const res = await axios.post(`${backendUrl}/api/contacts/add`, {
+        name,
+        email,
+        phone: mobile,
+      });
 
-    if (res.data.success) {
-      toast.success(res.data.message);
-    } else {
-      toast.error(res.data.message);
+      if (res.data.success) {
+        toast.success(res.data.message);
+        await fetchContacts();
+      } else {
+        toast.error(res.data.message);
+      }
+      return res.data;
+    } catch (err) {
+      console.error("Add contact failed:", err);
+      toast.error("Add contact failed");
+      return { success: false, message: "Add contact failed" };
     }
-
-    console.log(res);
   };
 
-  useEffect(() => {
+  const fetchContacts = useCallback(async () => {
     if (!backendUrl) {
       console.warn("VITE_BACKEND_API_URL is not defined");
+      setContactList([]);
       return;
     }
-    const fetchContacts = async () => {
-      try {
-        const res = await axios.get(`${backendUrl}/api/contacts`);
-        setContactList(res.data.contactList);
-      } catch (err) {
-        console.error("Failed to fetch contacts:", err);
-      }
-    };
+    try {
+      const res = await axios.get(`${backendUrl}/api/contacts`);
+      setContactList(res.data.contactList || []);
+    } catch (err) {
+      console.error("Failed to fetch contacts:", err);
+    }
+  }, [backendUrl]);
 
+  useEffect(() => {
     fetchContacts();
-  }, [contactList]);
+  }, [fetchContacts]);
 
   const value = {
     contactList,
     setContactList,
     addNewContact,
     backendUrl,
+    fetchContacts,
   };
 
   return (

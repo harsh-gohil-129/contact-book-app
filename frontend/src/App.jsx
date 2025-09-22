@@ -9,7 +9,7 @@ import ContactContext from "./context/ContactContext";
 import axios from "axios";
 
 const App = () => {
-  const { contactList, backendUrl } = useContext(ContactContext);
+  const { contactList, backendUrl, fetchContacts } = useContext(ContactContext);
 
   const [searchContact, setSearchContact] = useState("");
   const [showAddContact, setShowAddContact] = useState(false);
@@ -21,11 +21,19 @@ const App = () => {
   );
 
   const removeContact = async (cid) => {
-    const res = await axios.delete(`${backendUrl}/api/contacts/delete/${cid}`);
-    if (res.data.success) {
-      toast.warning(res.data.message);
-    } else {
-      toast.error(res.data.message);
+    try {
+      const res = await axios.delete(
+        `${backendUrl}/api/contacts/delete/${cid}`
+      );
+      if (res.data.success) {
+        toast.warning(res.data.message);
+        await fetchContacts();
+      } else {
+        toast.error(res.data.message);
+      }
+    } catch (err) {
+      console.error("Delete failed:", err);
+      toast.error("Delete failed");
     }
   };
 
@@ -33,20 +41,27 @@ const App = () => {
     setEditContactData(contact);
     setShowEditContact(true);
   };
-  const updateContact = async (updatedContact) => {
-    const res = await axios.put(
-      `${backendUrl}/api/contacts/edit/${updatedContact._id}`,
-      {
-        name: updatedContact.name,
-        email: updatedContact.email,
-        phone: updatedContact.phone,
-      }
-    );
 
-    if (res.data.success) {
-      toast.info(res.data.message);
-    } else {
-      toast.error(res.data.message);
+  const updateContact = async (updatedContact) => {
+    try {
+      const res = await axios.put(
+        `${backendUrl}/api/contacts/edit/${updatedContact._id}`,
+        {
+          name: updatedContact.name,
+          email: updatedContact.email,
+          phone: updatedContact.phone,
+        }
+      );
+
+      if (res.data.success) {
+        toast.info(res.data.message);
+        await fetchContacts();
+      } else {
+        toast.error(res.data.message);
+      }
+    } catch (err) {
+      console.error("Update failed:", err);
+      toast.error("Update failed");
     }
 
     setShowEditContact(false);
